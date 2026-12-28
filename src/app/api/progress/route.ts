@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { cardMarks, lessonProgress, studyPlans } from "@/db/schema";
 import { CARD_IDS, EXAM_SIZE, LESSONS, PASS_RATIO } from "@/lib/content";
 import { and, eq } from "drizzle-orm";
@@ -9,6 +9,7 @@ const DEVICE_RE = /^[a-zA-Z0-9-]{8,64}$/;
 const bad = (message: string, status = 400) => Response.json({ ok: false, message }, { status });
 
 async function snapshot(device: string) {
+  const db = getDb();
   const [lessons, cards, plans] = await Promise.all([
     db.select().from(lessonProgress).where(eq(lessonProgress.deviceId, device)),
     db.select().from(cardMarks).where(eq(cardMarks.deviceId, device)),
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
   if (!DEVICE_RE.test(device)) return bad("معرّف الجهاز غير صالح");
 
   try {
+    const db = getDb();
     if (body.kind === "quiz") {
       const slug = typeof body.slug === "string" ? body.slug : "";
       const score = Number(body.score);
